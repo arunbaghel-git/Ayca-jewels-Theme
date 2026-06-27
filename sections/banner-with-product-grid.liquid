@@ -1,0 +1,134 @@
+{{ 'component-card.css' | asset_url | stylesheet_tag }}
+<style>
+.grid-layout {
+  display: flex;
+  gap: 16px;
+  @media (max-width: 767px) {
+    flex-wrap: wrap;
+  }
+  .hero-image {
+    width: calc(20% - 10px);
+    @media (max-width: 767px) {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+    img {
+      height: 100%;
+    }
+  }
+  .product-grid {
+    @media(min-width: 767px) {
+       width: calc(80% - 6px);
+    }
+    @media(min-width: 767px) and (max-width: 912px) {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+     height: fit-content;
+    .grid__item{
+    width: 100% !important;
+    max-width: 100%;
+  }
+    }
+  }
+}
+</style>
+  <div class="page-width">
+    {% if section.settings.section_heading != blank %}
+      <h2 class="h2 text-center">{{ section.settings.section_heading }}</h2>
+    {% endif %}
+     {% if section.settings.section_subheading != blank %}
+      <p class="text-center sub-spacing">{{ section.settings.section_subheading }}</p>
+    {% endif %}
+    <div class="grid-layout">
+      <div class="hero-image zoom-container">
+        <img 
+          src="{{ section.settings.hero_image | image_url: width: 2000 }}" 
+          alt="Hero image"
+          loading="lazy"
+        class="img zoom-img"
+        >
+      </div>
+<div class="product-grid  grid grid--{{ section.settings.columns_desktop }}-col-desktop{% if section.settings.collection == blank %} grid--2-col-tablet-down{% else %} grid--{{ section.settings.columns_mobile }}-col-tablet-down{% endif %}">
+  {%- for product in section.settings.collection.products limit: section.settings.products_to_show -%}
+    <div class="grid__item">
+  {% render 'card-product',
+    card_product: product,
+    image_shape: section.settings.image_shape,
+    show_secondary_image: section.settings.show_secondary_image,
+    show_rating: section.settings.show_rating,
+    skip_styles:true,
+    section_id: section.id
+  %}
+</div>
+  {%- endfor -%}
+</div>
+    </div>
+  </div>
+{% schema %}
+{
+  "name": "Banner with Product Grid",
+  "class": "section",
+  "settings": [
+     {
+      "type": "text",
+      "id": "section_heading",
+      "label": "Section Heading"
+    },
+      {
+      "type": "text",
+      "id": "section_subheading",
+      "label": "Section Sub-Heading"
+    },
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero image"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Product Collection"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "Number of products to show",
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "default": 8
+    },
+      {
+      "type": "range",
+      "id": "columns_desktop",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 4,
+      "label": "t:sections.related-products.settings.columns_desktop.label"
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "default": "2",
+      "label": "t:sections.related-products.settings.columns_mobile.label",
+      "options": [
+        {
+          "value": "1",
+          "label": "t:sections.related-products.settings.columns_mobile.options__1.label"
+        },
+        {
+          "value": "2",
+          "label": "t:sections.related-products.settings.columns_mobile.options__2.label"
+        }]
+      }
+  ],
+  "presets": [
+    {
+      "name": "Banner with Product Grid",
+      "category": "Custom"
+    }
+  ]
+}
+{% endschema %}

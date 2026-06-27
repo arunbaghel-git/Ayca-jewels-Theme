@@ -1,0 +1,75 @@
+{% unless template == 'index'
+  or template == 'cart'
+  or template == 'list-collections'
+  or template == 'collection'
+  or template == '404'
+%}
+  {% assign t = template | split: '.' | first %}
+
+  <nav class="breadcrumbs" role="navigation" aria-label="breadcrumbs">
+    <ol class="page-width" style="margin:auto;">
+      <li>
+        <a href="/" title="Home" class="hover-underline link">Home</a>
+      </li>
+
+      {% case t %}
+        {% when 'page' %}
+          <li>
+            <a href="{{ page.url }}" aria-current="page" class="hover-underline link">{{ page.title }}</a>
+          </li>
+
+        {% when 'product' %}
+          {% if collection.url %}
+            <li>
+              {{ collection.title | link_to: collection.url }}
+            </li>
+          {% endif %}
+
+          <li>
+            <a href="{{ product.url }}" aria-current="page" class="hover-underline link">{{ product.title }}</a>
+          </li>
+
+        {% when 'collection' and collection.handle %}
+          {% if current_tags %}
+            <li>{{ collection.title | link_to: collection.url }}</li>
+            <li>
+              {% capture tag_url %}{{ collection.url }}/{{ current_tags | join: "+"}}{% endcapture %}
+              <a href="{{ tag_url }}" aria-current="page" class="hover-underline link">
+                {{- current_tags | join: ' + ' -}}
+              </a>
+            </li>
+          {% else %}
+            <li>
+              <a href="{{ collection.url }}" aria-current="page" class="hover-underline link">{{ collection.title }}</a>
+            </li>
+          {% endif %}
+
+        {% when 'blog' %}
+          {% if current_tags %}
+            <li>{{ blog.title | link_to: blog.url }}</li>
+            <li>
+              {% capture tag_url %}{{blog.url}}/tagged/{{ current_tags | join: "+" }}{% endcapture %}
+              <a href="{{ tag_url }}" aria-current="page" class="hover-underline link">
+                {{- current_tags | join: ' + ' -}}
+              </a>
+            </li>
+          {% else %}
+            <li>
+              <a href="{{ blog.url }}" aria-current="page" class="hover-underline link">{{ blog.title }}</a>
+            </li>
+          {% endif %}
+
+        {% when 'article' %}
+          <li>{{ blog.title | link_to: blog.url }}</li>
+          <li>
+            <a href="{{ article.url }}" aria-current="page" class="hover-underline link">{{ article.title }}</a>
+          </li>
+
+        {% else %}
+          <li aria-current="page">
+            <a href="{{ request.path }}" aria-current="page" class="hover-underline link">{{ page_title }}</a>
+          </li>
+      {% endcase %}
+    </ol>
+  </nav>
+{% endunless %}

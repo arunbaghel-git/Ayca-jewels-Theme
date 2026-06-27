@@ -1,0 +1,186 @@
+{% comment %}
+  Renders product variant-picker
+
+  Accepts:
+  - product: {Object} product object.
+  - block: {Object} passing the block information.
+  - product_form_id: {String} Id of the product form to which the variant picker is associated.
+  Usage:
+  {% render 'product-variant-picker', product: product, block: block, product_form_id: product_form_id %}
+{% endcomment %}
+{% style %}
+  #sizeGuideModal{
+    .product-popup-modal__content{
+      padding:0 15px !important;
+        @media(max-width:767px){
+        
+           img{
+            height:100%;
+            object-fit:contain;
+        }
+      }
+      .close{
+        color: #000;
+        cursor:pointer;
+        font-size:35px;
+        font-weight:600;
+      }
+      .product-popup-content-info{
+        height:100%;
+        width:100%;
+    }
+    }
+  }
+{% endstyle %}
+{% assign target_types = "Ring,Earring,Necklaces" | split: "," %}
+{% for type in target_types %}
+  {% if product.type == type %}
+        {% assign show_modal = true %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+{%- unless product.has_only_default_variant -%}
+  <variant-selects
+    id="variant-selects-{{ section.id }}"
+    data-section="{{ section.id }}"
+    {{ block.shopify_attributes }}
+  >
+    {%- for option in product.options_with_values -%}
+      {%- liquid
+        assign swatch_count = option.values | map: 'swatch' | compact | size
+        assign picker_type = block.settings.picker_type
+
+        if swatch_count > 0 and block.settings.swatch_shape != 'none'
+          if block.settings.picker_type == 'dropdown'
+            assign picker_type = 'swatch_dropdown'
+          else
+            assign picker_type = 'swatch'
+          endif
+        endif
+        assign option_name_lower = option.name | downcase
+    if option_name_lower == 'size'
+      assign picker_type = 'dropdown'
+    endif
+      -%}
+      {%- if picker_type == 'swatch' -%}
+        <fieldset class="js product-form__input product-form__input--swatch">
+          <legend class="form__label">
+            {{ option.name }}:
+            <span data-selected-value>
+              {{- option.selected_value -}}
+            </span>
+          </legend>
+          {% render 'product-variant-options',
+            product: product,
+            option: option,
+            block: block,
+            picker_type: picker_type
+          %}
+        </fieldset>
+      {%- elsif picker_type == 'button' -%}
+        <fieldset class="js product-form__input product-form__input--pill">
+          <legend class="form__label">{{ option.name }}</legend>
+          {% render 'product-variant-options',
+            product: product,
+            option: option,
+            block: block,
+            picker_type: picker_type
+          %}
+        </fieldset>
+      {%- else -%}
+        
+        <div class="product-form__input product-form__input--dropdown">
+         <label class="form__label d-flex" for="Option-{{ section.id }}-{{ forloop.index0 }}">
+          {{ option.name }}
+          {% comment %} : {{ product.selected_or_first_available_variant.options[forloop.index0] | escape }} {% endcomment %}
+          </label>
+          <div class="select">
+            {%- if picker_type == 'swatch_dropdown' -%}
+              <span
+                data-selected-value
+                class="dropdown-swatch"
+              >
+                {% render 'swatch', swatch: option.selected_value.swatch, shape: block.settings.swatch_shape %}
+              </span>
+            {%- endif -%}
+            
+           <select
+              id="Option-{{ section.id }}-{{ forloop.index0 }}"
+              class="select__select"
+              name="options[{{ option.name | escape }}]"
+              form="{{ product_form_id }}"
+              hidden
+            >
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type
+              %}
+            </select>
+            
+            {% render 'custom-dropdown',
+              product: product,
+              option: option,
+              section: section,
+              option_index: forloop.index0
+            %}
+
+             
+            <span class="svg-wrapper">
+              {{- 'icon-caret.svg' | inline_asset_content -}}
+            </span>
+          </div>
+          {% if show_modal %}
+          <span class="product-popup-modal__opener" style="cursor:pointer;text-transform: uppercase;">
+            {% for type in target_types %}
+            {% if product.type == type %}
+                {{ type }}
+            {% break %}
+            {% endif %}
+            {% endfor %}
+              {% comment %} {{- 'icon-scale.svg' | inline_asset_content -}} {% endcomment %}
+              Size Guide</span>
+          {% endif %}
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+
+    <script type="application/json" data-selected-variant>
+      {{ product.selected_or_first_available_variant | json }}
+    </script>
+  </variant-selects>
+{%- endunless -%}
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  // Event delegation for all current and future openers
+  document.addEventListener("click", function(event) {
+    const openBtn = event.target.closest('.product-popup-modal__opener');
+    if (!openBtn) return;
+
+    // Find modal: use data-modal or fallback to default
+    const modalId = openBtn.dataset.modal || 'sizeGuideModal';
+    const modal = document.getElementById(modalId);
+    const closeBtn = modal.querySelector(".close");
+
+    if (!modal) return;
+
+    // Open modal
+    modal.setAttribute("open", "");
+
+    // Close on X click
+    closeBtn.addEventListener("click", function() {
+      modal.removeAttribute("open");
+    });
+
+    // Close on clicking outside modal content
+    modal.addEventListener("click", function(e) {
+      if (e.target === modal) {
+        modal.removeAttribute("open");
+      }
+    });
+  });
+});
+
+</script>

@@ -1,0 +1,120 @@
+{%- comment -%}
+  Custom Dropdown (UI only)
+  - Syncs with hidden Shopify <select>
+  - Keeps Dawn variant logic intact
+  - Always opens downward
+  Required params:
+  - option
+  - section
+{%- endcomment -%}
+{% style %}
+  .custom-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.custom-dropdown__trigger {
+  width: 100%;
+  padding: 0 0 4px 0;
+  border:none;
+  border-bottom: 1px solid #ccc;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.custom-dropdown__menu {
+  position: absolute;
+  top: 100%; 
+  left: 0;
+  width: 100%;
+  background: var(--bg-primary);
+  border: 1px solid #ddd;
+  z-index: 20;
+  display: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border-bottom-right-radius:5px;
+  border-bottom-left-radius:5px;
+  border-top: 0px;
+}
+.custom-dropdown.open .custom-dropdown__menu {
+  display: block;
+}
+.custom-dropdown__item {
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size:var(--heading-small);
+}
+.custom-dropdown__item.is-selected {
+      background:#c7c7c7;
+}
+.custom-dropdown__menu::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-dropdown__menu::-webkit-scrollbar-track {
+  background: #fff;
+}
+.custom-dropdown__menu::-webkit-scrollbar-thumb {
+  background-color: #c7c7c7;
+  border-radius: 6px;
+  height:100px;
+}
+
+{% endstyle %}
+{%- liquid
+  assign select_id = 'Option-' | append: section.id | append: '-' | append: option_index
+-%}
+<div class="custom-dropdown" data-select-id="{{ select_id }}">
+  <button type="button" class="custom-dropdown__trigger">
+    {{ option.selected_value | default: 'Select' }}
+  </button>
+
+  <ul class="custom-dropdown__menu list-unstyled">
+    {%- for value in option.values -%}
+      <li
+        class="custom-dropdown__item{% unless value.available %} is-disabled{% endunless %}{% if value.selected %} is-selected{% endif %}"
+        data-value="{{ value | escape }}"
+        {% unless value.available %}aria-disabled="true"{% endunless %}
+      >
+        {{ value }}
+        {% unless value.available %}
+          <span class="unavailable">Unavailable</span>
+        {% endunless %}
+      </li>
+    {%- endfor -%}
+  </ul>
+</div>
+{% javascript %}
+  document.addEventListener('click', function (e) {
+  const dropdown = e.target.closest('.custom-dropdown');
+  document.querySelectorAll('.custom-dropdown.open').forEach(d => {
+    if (d !== dropdown) d.classList.remove('open');
+  });
+
+  if (!dropdown) return;
+
+  const trigger = dropdown.querySelector('.custom-dropdown__trigger');
+  const menuItem = e.target.closest('.custom-dropdown__item');
+  const selectId = dropdown.dataset.selectId;
+  const select = document.getElementById(selectId);
+
+  if (e.target === trigger || trigger.contains(e.target)) {
+    dropdown.classList.toggle('open');
+    return;
+  }
+
+  if (menuItem && select) {
+    const value = menuItem.dataset.value;
+
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+
+    trigger.childNodes[0].textContent = value;
+    dropdown.classList.remove('open');
+  }
+});
+
+{% endjavascript %}

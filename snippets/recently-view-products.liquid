@@ -1,0 +1,38 @@
+
+<recently-viewed-products
+    class="isolate"
+    section-id="{{ section.id }}"
+    products-count="{{ section.settings.products_count | escape }}"
+    {% if request.page_type == 'product' %}
+      exclude-product-id="{{ product.id | escape }}"
+    {% endif %}
+>
+  {% if search.performed and search.results_count > 0 %}
+  <div class="recently-carousel swiper"> 
+    <div class="swiper-wrapper product-grid">
+      {% assign parsed_terms = search.terms | split: ' OR ' %}
+      {% for parsed_term in parsed_terms limit: section.settings.products_count %}
+        {% assign id = parsed_term | split: 'id:' | last | times: 1 %}
+        {% for product in search.results %}
+          {% if product.id == id %}
+            <div class="swiper-slide">
+              {% render 'card-product',
+                card_product: product,
+                image_shape: section.settings.image_shape,
+                show_secondary_image: section.settings.show_secondary_image,
+                show_rating: section.settings.show_rating,
+                skip_styles:true,
+                section_id: section.id
+              %}
+            </div>
+            {% break %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <div class="swiper-button-prev"></div>
+    <div class="swiper-button-next"></div>
+  </div>
+  {% endif %}
+</recently-viewed-products>

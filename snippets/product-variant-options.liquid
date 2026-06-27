@@ -1,0 +1,208 @@
+{% comment %} 
+  Renders product variant options
+  Accepts: 
+  - product: {Object} product object. 
+  - option: {Object} current product_option object. 
+  - block: {Object} block object. 
+  - picker_type: {String} type of picker to dispay
+  Usage:
+  {% render 'product-variant-options',  product: product, option: option, block: block  picker_type: picker_type
+  %} 
+{% endcomment %}
+{% style %}
+  .product-form__input--pill input[type=radio]:checked + label {
+    background: none;
+    color: #000;
+    border: 1px solid #000 !important;
+  }
+  .product-form__input--pill input[type=radio].disabled:checked + label {
+    color: #000;
+    background: none;
+    border: 1px solid;
+  }
+  .product.product--medium.product--stacked .product__info-wrapper variant-selects .product-form__input--pill input[type=radio] + label {
+    img {
+      border-radius: 50%;
+      @media(max-width: 820px) {
+        height: 35px;
+        width: 35px;
+      }
+    }
+  }
+  .color {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: inline-block;
+    @media(max-width: 820px) {
+      width: 35px;
+      height: 35px;
+    }
+  }
+
+{% endstyle %}
+{%- liquid
+  assign product_form_id = 'product-form-' | append: section.id
+-%}
+{%- if picker_type == 'dropdown' or picker_type == 'swatch_dropdown' -%}
+  <option value="" selected>
+    Select Here
+  </option>
+{%- endif -%}
+{%- for value in option.values -%}
+  {%- liquid
+    assign swatch_focal_point = null
+    if value.swatch.image
+      assign image_url = value.swatch.image | image_url: width: 50
+      assign swatch_value = 'url(' | append: image_url | append: ')'
+      assign swatch_focal_point = value.swatch.image.presentation.focal_point
+    elsif value.swatch.color
+      assign swatch_value = 'rgb(' | append: value.swatch.color.rgb | append: ')'
+    else
+      assign swatch_value = null
+    endif
+
+    assign option_disabled = true
+    if value.available
+      assign option_disabled = false
+    endif
+  -%}
+  {%- capture input_id -%}
+    {{ section.id }}-{{ option.position }}-{{ forloop.index0 -}}
+  {%- endcapture -%}
+  {%- capture input_name -%}
+    {{ option.name }}-{{ option.position }}
+  {%- endcapture -%}
+  {%- capture input_dataset -%}
+    data-product-url="{{ value.product_url }}"
+    data-option-value-id="{{ value.id }}"
+  {%- endcapture -%}
+  {%- capture label_unavailable -%}
+    <span class="visually-hidden label-unavailable">
+      {{- 'products.product.variant_sold_out_or_unavailable' | t -}}
+    </span>
+  {%- endcapture -%}
+  {%- if picker_type == 'swatch' -%}
+    {%- capture help_text -%}
+      <span class="visually-hidden">{{ value | escape }}</span>
+      {{ label_unavailable }}
+    {%- endcapture -%}
+    {% render 'swatch-input',
+      id: input_id,
+      name: input_name,
+      value: value | escape,
+      swatch: value.swatch,
+      product_form_id: product_form_id,
+      checked: value.selected,
+      visually_disabled: option_disabled,
+      shape: block.settings.swatch_shape,
+      help_text: help_text,
+      additional_props: input_dataset
+    %}
+  {%- elsif picker_type == 'button' -%}
+
+    <input
+      type="radio"
+      id="{{ input_id }}"
+      name="{{ input_name | escape }}"
+      value="{{ value | escape }}"
+      form="{{ product_form_id }}"
+      {% if value.selected %}
+      checked
+      {% endif %}
+      {% if option_disabled %}
+      class="disabled"
+      {% endif %}
+      {{ input_dataset }}>
+
+    {% assign swatch_color = color_scheme[color_id] | default: value %}
+    {% assign color_id = value | handleize %}
+
+    {% case color_id %}
+      {% when "gold" %}
+        {% assign swatch_color = block.settings.gold %}
+      {% when "silver" %}
+        {% assign swatch_color = block.settings.silver %}
+      {% when "rose-gold" %}
+        {% assign swatch_color = block.settings.rose_gold %}
+      {% when "diamond-white" %}
+        {% assign swatch_color = block.settings.diamond_white %}
+      {% when "emerald-green" %}
+        {% assign swatch_color = block.settings.emerald_green %}
+      {% when "ruby-red" %}
+        {% assign swatch_color = block.settings.ruby_red %}
+      {% when "sapphire-blue" %}
+        {% assign swatch_color = block.settings.sapphire_blue %}
+      {% when "amethyst-purple" %}
+        {% assign swatch_color = block.settings.amethyst_purple %}
+      {% when "black-onyx" %}
+        {% assign swatch_color = block.settings.black_onyx %}
+      {% when "pearl" %}
+        {% assign swatch_color = block.settings.pearl %}
+      {% else %}
+        {% assign swatch_color = value %}
+    {% endcase %}
+
+    {% assign swatch_image = '' %}
+    {% assign color_id = value | handleize %}
+    {% case color_id %}
+      {% when "gold" %}
+        {% assign swatch_image = block.settings.gold_img %}
+      {% when "silver" %}
+        {% assign swatch_image = block.settings.silver_img %}
+      {% when "rose-gold" %}
+        {% assign swatch_image = block.settings.rose_gold_img %}
+      {% when "diamond-white" %}
+        {% assign swatch_image = block.settings.diamond_white_img %}
+      {% when "emerald-green" %}
+        {% assign swatch_image = block.settings.emerald_green_img %}
+      {% when "ruby-red" %}
+        {% assign swatch_image = block.settings.ruby_red_img %}
+      {% when "sapphire-blue" %}
+        {% assign swatch_image = block.settings.sapphire_blue_img %}
+      {% when "amethyst-purple" %}
+        {% assign swatch_image = block.settings.amethyst_purple_img %}
+      {% when "black-onyx" %}
+        {% assign swatch_image = block.settings.black_onyx_img %}
+      {% when "pearl" %}
+        {% assign swatch_image = block.settings.pearl_img %}
+    {% endcase %}
+
+    <label for="{{ input_id }}">
+
+      {%- if swatch_image -%}
+        <img
+          src="{{ swatch_image | image_url: width: 600 }}"
+          alt="{{ value | escape }}"
+          width="40"
+          height="40" />
+      {%- else -%}
+        <span class="color" style="background-color: {{ swatch_color | swatch_value }}; 
+         ">
+        </span>
+      {%- endif -%}
+      {{ value }}{{ label_unavailable }}
+    </label>
+
+  {%- elsif picker_type == 'dropdown' or picker_type == 'swatch_dropdown' -%}
+    <option
+      id="{{ input_id }}"
+      value="{{ value | escape }}"
+      {% if value.selected %}
+        selected="selected"
+      {% endif %}
+      {% if swatch_value and picker_type == 'swatch_dropdown' %}
+        data-option-swatch-value="{{ swatch_value }}"
+        {% if swatch_focal_point %}
+        data-option-swatch-focal-point="{{ swatch_focal_point }}"
+        {% endif %}
+      {% endif %}
+      {{ input_dataset }}>
+      {% if option_disabled -%}
+        {{- 'products.product.value_unavailable' | t: option_value: value -}}
+      {%- else -%}
+        {{- value -}}
+      {%- endif %}
+    </option>
+  {%- endif -%}
+{%- endfor -%}
